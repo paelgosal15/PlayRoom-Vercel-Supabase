@@ -16,17 +16,17 @@ Paket ini menambahkan versi yang dapat dijalankan di Vercel tanpa MySQL lokal at
 2. Buka **SQL Editor**, jalankan isi `supabase/schema.sql`.
 3. Buka **Storage** dan buat bucket bernama `asset-files` dengan akses **Public**.
 4. Batasi ukuran file bucket sampai 10 MB dan batasi MIME type ke `image/jpeg`, `image/png`, `image/gif`, `image/webp`, `audio/mpeg`, `audio/wav`, dan `audio/ogg`.
-5. Dari **Project Settings → API**, catat Project URL, anon/publishable key, dan service_role/secret key.
+5. Dari **Project Settings → API Keys**, catat Project URL, publishable key, dan secret key. Jika dashboard hanya menampilkan key lama, gunakan `anon` sebagai publishable key dan `service_role` sebagai secret key.
 
-API Vercel menyimpan secret key di server. Jangan menambahkannya ke file HTML, GitHub, atau pesan publik. Upload file menggunakan signed upload URL; halaman hanya menerima anon/publishable key.
+API Vercel menyimpan secret key di server. Jangan menambahkannya ke file HTML, GitHub, atau pesan publik. Upload file menggunakan signed upload URL; halaman hanya menerima publishable/anon key.
 
 ## 2. Pasang ke Vercel
 
 1. Unggah isi folder ini ke repository GitHub baru, lalu impor repository itu di Vercel. Folder utama repository harus berisi `index.html`, `package.json`, `api/`, dan `lib/`.
 2. Di Vercel, buka **Project → Settings → Environment Variables**, lalu tambahkan:
    - `SUPABASE_URL` = Project URL Supabase
-   - `SUPABASE_ANON_KEY` = anon/publishable key
-   - `SUPABASE_SERVICE_ROLE_KEY` = service_role/secret key
+   - `SUPABASE_PUBLISHABLE_KEY` = publishable key (atau `SUPABASE_ANON_KEY` untuk key lama)
+   - `SUPABASE_SECRET_KEY` = secret key (atau `SUPABASE_SERVICE_ROLE_KEY` untuk key lama)
 3. Redeploy project setelah menyimpan environment variables.
 4. Buka domain `.vercel.app`; dashboard dapat dibagikan kepada dosen.
 
