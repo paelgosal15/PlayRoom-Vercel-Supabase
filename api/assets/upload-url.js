@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { supabase, bucket } from '../../lib/supabase.js';
+import { getSupabase, bucket } from '../../lib/supabase.js';
 
 const allowed = new Map([
   ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'], ['png', 'image/png'],
@@ -10,6 +10,7 @@ const allowed = new Map([
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Metode tidak didukung.' });
   try {
+    const supabase = getSupabase();
     const { fileName = '', mimeType = '', size = 0 } = req.body || {};
     const ext = String(fileName).split('.').pop().toLowerCase();
     if (!allowed.has(ext) || allowed.get(ext) !== mimeType) {
@@ -24,6 +25,9 @@ export default async function handler(req, res) {
     return res.status(200).json({ path: data.path, token: data.token });
   } catch (error) {
     console.error('upload-url:', error);
+    if (error.code === 'SUPABASE_CONFIG_MISSING') {
+      return res.status(503).json({ error: error.message });
+    }
     return res.status(500).json({ error: 'Tidak dapat menyiapkan unggahan. Periksa konfigurasi Supabase.' });
   }
 }

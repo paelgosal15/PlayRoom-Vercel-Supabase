@@ -1,7 +1,8 @@
-import { supabase, bucket } from '../lib/supabase.js';
+import { getSupabase, bucket } from '../lib/supabase.js';
 
 export default async function handler(req, res) {
   try {
+    const supabase = getSupabase();
     if (req.method === 'GET') {
       const { data, error } = await supabase.from('aset')
         .select('id,judul,nama_file,tipe,ukuran,storage_path,created_at')
@@ -46,6 +47,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Metode tidak didukung.' });
   } catch (error) {
     console.error('assets:', error);
+    if (error.code === 'SUPABASE_CONFIG_MISSING') {
+      return res.status(503).json({ error: error.message });
+    }
     return res.status(500).json({ error: 'Operasi aset gagal. Periksa tabel dan bucket Supabase.' });
   }
 }
