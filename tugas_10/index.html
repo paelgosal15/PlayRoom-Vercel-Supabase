@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AQUASTACK — Emerald Glass Tetris</title>
+<style>
+/* ===== TEMA WARNA — ubah di sini untuk ganti warna seluruh tampilan ===== */
+:root{
+  --bg:#03100e;
+  --panel:rgba(8,38,34,.58);
+  --line:rgba(80,255,210,.22);
+  --p1:#2ee6b8;      /* warna utama (teal-emerald) */
+  --p2:#12a8c9;      /* warna sekunder (cyan) */
+  --accent:#ffb347;  /* aksen overdrive (amber) */
+  --text:#d9fff6;
+  --mut:#7fb7aa;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(900px 500px at 15% 10%,rgba(18,168,201,.28),transparent 60%),
+    radial-gradient(900px 600px at 90% 85%,rgba(46,230,184,.22),transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+  overflow-x:hidden;
+}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.app{max-width:1120px;margin:0 auto;padding:14px 14px 40px}
+
+/* ===== Header ===== */
+.top{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:10px 14px;border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--panel);backdrop-filter:blur(14px);
+}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{
+  width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:20px;
+  background:linear-gradient(135deg,var(--p1),var(--p2));color:#03100e;
+  box-shadow:0 0 18px rgba(46,230,184,.55);
+}
+.brand b{display:block;font-size:15px;letter-spacing:.04em}
+.brand small{display:block;font-size:10px;color:var(--mut);letter-spacing:.08em}
+nav{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(0,0,0,.28);border:1px solid var(--line)}
+nav button{padding:7px 16px;border-radius:999px;font-size:13px;color:var(--mut);transition:.15s}
+nav button:hover{color:var(--text)}
+nav button.on{background:linear-gradient(135deg,var(--p1),var(--p2));color:#03100e;font-weight:700;box-shadow:0 0 14px rgba(46,230,184,.5)}
+.pill{padding:6px 14px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--mut)}
+
+.view{display:none;margin-top:14px}
+.view.on{display:block}
+
+/* ===== Panel kaca ===== */
+.glass{
+  border:1px solid var(--line);border-radius:var(--radius);
+  background:linear-gradient(160deg,rgba(20,80,70,.38),rgba(6,28,26,.62));
+  backdrop-filter:blur(12px);padding:12px;
+}
+.glass h4{font-size:11px;letter-spacing:.1em;color:var(--mut);font-weight:600;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.tag{font-size:10px;padding:2px 8px;border-radius:6px;background:rgba(46,230,184,.16);color:var(--p1);letter-spacing:.05em}
+
+/* ===== Mode bar ===== */
+.modes{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px;margin-bottom:12px}
+.modes button{padding:8px 14px;border-radius:10px;font-size:12.5px;color:var(--mut);border:1px solid transparent;transition:.15s}
+.modes button:hover{border-color:var(--line);color:var(--text)}
+.modes button.on{background:linear-gradient(135deg,var(--p1),var(--p2));color:#03100e;font-weight:700}
+.modes .desc{margin-left:auto;font-size:12px;color:var(--mut);padding-right:6px}
+
+/* ===== Arena ===== */
+.arena{display:grid;grid-template-columns:230px minmax(0,1fr) 230px;gap:12px;align-items:start}
+.col{display:flex;flex-direction:column;gap:12px}
+.center{display:flex;flex-direction:column;gap:12px;align-items:center}
+.scorebar{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px
+}
+.scorebar small{display:block;font-size:10px;color:var(--mut);letter-spacing:.1em}
+.scorebar .num{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.scorebar .best .num{color:var(--accent)}
+.scorebar .best{text-align:right}
+.badge{
+  padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;
+  border:1px solid var(--line);color:var(--mut);background:rgba(0,0,0,.25);transition:.2s
+}
+.badge.on{background:linear-gradient(135deg,var(--accent),#ff7a3d);color:#2a1300;border-color:transparent;box-shadow:0 0 20px rgba(255,179,71,.7)}
+
+.boardwrap{
+  position:relative;padding:8px;border-radius:18px;
+  border:1px solid rgba(80,255,210,.4);
+  background:rgba(2,14,12,.6);
+  box-shadow:0 0 40px rgba(46,230,184,.25),inset 0 0 30px rgba(46,230,184,.08);
+  transition:box-shadow .3s,border-color .3s;
+}
+.boardwrap.glow-off{box-shadow:none}
+.boardwrap.od{border-color:var(--accent);box-shadow:0 0 46px rgba(255,179,71,.45),inset 0 0 30px rgba(255,179,71,.1)}
+.boardwrap.shake{animation:shake .16s}
+@keyframes shake{0%{transform:translateY(0)}35%{transform:translateY(4px)}70%{transform:translateY(-2px)}100%{transform:translateY(0)}}
+#board{display:block;height:min(70vh,620px);aspect-ratio:1/2;width:auto;border-radius:12px;max-width:100%}
+
+.overlay{
+  position:absolute;inset:8px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  text-align:center;padding:20px;background:rgba(2,14,12,.82);backdrop-filter:blur(4px);z-index:3
+}
+.overlay.hide{display:none}
+.overlay h2{font-size:22px;letter-spacing:.05em}
+.overlay p{font-size:13px;color:var(--mut);max-width:240px;line-height:1.5}
+.btn{
+  padding:10px 22px;border-radius:12px;font-weight:700;font-size:14px;color:#03100e;
+  background:linear-gradient(135deg,var(--p1),var(--p2));box-shadow:0 0 18px rgba(46,230,184,.45);transition:transform .1s
+}
+.btn:active{transform:scale(.96)}
+
+/* panel kiri */
+#holdC,#nextC{display:block;width:100%;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid var(--line)}
+.meter{height:8px;border-radius:99px;background:rgba(0,0,0,.4);overflow:hidden;border:1px solid var(--line)}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--p1),var(--p2));transition:width .2s}
+.meter.od i{background:linear-gradient(90deg,var(--accent),#ff7a3d)}
+.mtext{font-size:10.5px;color:var(--mut);margin-top:6px;letter-spacing:.04em}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.toggles button{padding:8px 0;border-radius:9px;font-size:11px;letter-spacing:.06em;border:1px solid var(--line);color:var(--mut);background:rgba(0,0,0,.22)}
+.toggles button.on{background:rgba(46,230,184,.2);color:var(--p1);border-color:var(--p1)}
+.ctrl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:5px 8px;font-size:11px;color:var(--mut)}
+.ctrl kbd{font-family:inherit;font-size:10px;padding:1px 6px;border-radius:5px;background:rgba(46,230,184,.14);color:var(--p1);text-align:center;white-space:nowrap}
+
+/* panel kanan */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{padding:8px;border-radius:10px;text-align:center;background:rgba(0,0,0,.26);border:1px solid var(--line)}
+.stat small{display:block;font-size:9.5px;letter-spacing:.1em;color:var(--mut)}
+.stat b{font-size:19px;font-variant-numeric:tabular-nums}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row2 button{padding:9px 0;border-radius:10px;font-size:11.5px;letter-spacing:.06em;border:1px solid var(--line);background:rgba(0,0,0,.25)}
+.row2 button:hover{border-color:var(--p1)}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pad button{padding:12px 0;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.28);font-size:16px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pad button:active{background:rgba(46,230,184,.3)}
+.pad .w2{grid-column:span 2;font-size:12px;letter-spacing:.08em}
+.pad .go{background:linear-gradient(135deg,var(--p1),var(--p2));color:#03100e;font-weight:700}
+
+/* ===== Hub / Fame / Codex ===== */
+.hero{padding:26px 22px;margin-bottom:12px}
+.hero h1{font-size:30px;letter-spacing:.02em;margin-bottom:8px}
+.hero p{color:var(--mut);max-width:560px;line-height:1.6;margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{text-align:left;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-3px);border-color:var(--p1)}
+.card h3{font-size:16px;margin-bottom:6px}
+.card p{font-size:12.5px;color:var(--mut);line-height:1.5}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:7px 6px;text-align:left;border-bottom:1px solid rgba(80,255,210,.12)}
+th{font-size:10.5px;letter-spacing:.08em;color:var(--mut);font-weight:600}
+.empty{color:var(--mut);font-size:12.5px;padding:8px 0}
+.codex ul{margin:6px 0 0 18px;line-height:1.75;font-size:13.5px;color:var(--text)}
+.codex h3{margin-top:14px;font-size:14px}
+.codex h3:first-child{margin-top:0}
+
+@media (max-width:900px){
+  .arena{grid-template-columns:1fr}
+  .center{order:-1}
+  #board{height:min(62vh,560px)}
+  .modes .desc{margin-left:0;width:100%;padding:4px 6px 0}
+}
+@media (prefers-reduced-motion:reduce){
+  .boardwrap.shake{animation:none}
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo">◈</div>
+      <div><b>AQUASTACK</b><small>Emerald Glass Tetris</small></div>
+    </div>
+    <nav id="nav">
+      <button data-view="hub">Hub</button>
+      <button data-view="arena" class="on">Arena</button>
+      <button data-view="fame">Hall of Fame</button>
+      <button data-view="codex">Codex</button>
+    </nav>
+    <div class="pill" id="modePill">Marathon</div>
+  </header>
+
+  <!-- ================= HUB ================= -->
+  <section class="view" id="v-hub">
+    <div class="glass hero">
+      <h1>Susun balok. Bersihkan baris.</h1>
+      <p>AQUASTACK adalah Tetris bergaya kaca dengan tema teal-emerald. Isi meter Overdrive dengan membersihkan baris, lalu nikmati skor 1.5× selama 10 detik.</p>
+      <button class="btn" id="hubPlay">Main sekarang</button>
+    </div>
+    <div class="cards">
+      <button class="glass card" data-mode="marathon"><h3>Marathon</h3><p>Tanpa batas. Kecepatan naik tiap 10 baris.</p></button>
+      <button class="glass card" data-mode="sprint"><h3>Sprint 40L</h3><p>Bersihkan 40 baris secepat mungkin.</p></button>
+      <button class="glass card" data-mode="ultra"><h3>Ultra 2 Menit</h3><p>Kumpulkan skor setinggi mungkin dalam 2 menit.</p></button>
+      <button class="glass card" data-mode="zen"><h3>Zen Flow</h3><p>Santai. Tumpukan penuh akan dikosongkan otomatis.</p></button>
+    </div>
+  </section>
+
+  <!-- ================= ARENA ================= -->
+  <section class="view on" id="v-arena">
+    <div class="glass modes" id="modes">
+      <button data-mode="marathon" class="on">Marathon</button>
+      <button data-mode="sprint">Sprint 40L</button>
+      <button data-mode="ultra">Ultra 2 Menit</button>
+      <button data-mode="zen">Zen Flow</button>
+      <span class="desc" id="modeDesc"></span>
+    </div>
+
+    <div class="arena">
+      <!-- kiri -->
+      <div class="col">
+        <div class="glass">
+          <h4>HOLD <span class="tag">C / ⇧</span></h4>
+          <canvas id="holdC" width="200" height="86"></canvas>
+          <div class="mtext" id="holdState" style="text-align:right">siap</div>
+        </div>
+        <div class="glass">
+          <h4>OVERDRIVE <span class="tag" id="odTag">STANDBY</span></h4>
+          <div class="meter" id="odMeter"><i id="odFill"></i></div>
+          <div class="mtext" id="odText">Isi meter dengan membersihkan baris</div>
+        </div>
+        <div class="glass">
+          <h4>AUDIO &amp; FX</h4>
+          <div class="toggles">
+            <button id="tBgm">BGM</button>
+            <button id="tSfx" class="on">SFX</button>
+            <button id="tGlow" class="on">GLOW</button>
+            <button id="tShake" class="on">SHAKE</button>
+          </div>
+        </div>
+        <div class="glass">
+          <h4>CONTROLS <span class="tag">KEYS</span></h4>
+          <div class="ctrl">
+            <span>Geser</span><kbd>← →</kbd><span>Putar</span><kbd>↑ / X</kbd>
+            <span>CCW</span><kbd>Z</kbd><span>180°</span><kbd>A</kbd>
+            <span>Soft</span><kbd>↓</kbd><span>Drop</span><kbd>Space</kbd>
+            <span>Hold</span><kbd>C</kbd><span>Jeda</span><kbd>P</kbd>
+          </div>
+        </div>
+      </div>
+
+      <!-- tengah -->
+      <div class="center">
+        <div class="glass scorebar">
+          <div><small>SCORE</small><span class="num" id="score">000000</span></div>
+          <div class="badge" id="odBadge">OVERDRIVE 1.5×</div>
+          <div class="best"><small id="bestLbl">BEST</small><span class="num" id="best">000000</span></div>
+        </div>
+        <div class="boardwrap" id="boardwrap">
+          <canvas id="board" width="300" height="600"></canvas>
+          <div class="overlay" id="overlay">
+            <h2 id="ovTitle">AQUASTACK</h2>
+            <p id="ovSub">Tekan Enter atau klik tombol untuk mulai.</p>
+            <button class="btn" id="ovBtn">Mulai</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- kanan -->
+      <div class="col">
+        <div class="glass">
+          <h4>NEXT QUEUE <span class="tag">×4</span></h4>
+          <canvas id="nextC" width="200" height="260"></canvas>
+        </div>
+        <div class="glass">
+          <div class="stats">
+            <div class="stat"><small>LEVEL</small><b id="lvl">1</b></div>
+            <div class="stat"><small>LINES</small><b id="lines">0</b></div>
+            <div class="stat"><small>COMBO</small><b id="combo">×0</b></div>
+            <div class="stat"><small id="timeLbl">TIME</small><b id="timeV">0:00</b></div>
+          </div>
+          <div class="mtext" style="margin-top:10px">NEXT LEVEL <span id="lvlText" style="float:right">0 / 10</span></div>
+          <div class="meter" style="margin-top:4px"><i id="lvlFill"></i></div>
+        </div>
+        <div class="row2">
+          <button id="bPause">⏸ PAUSE</button>
+          <button id="bRestart">↻ RESTART</button>
+        </div>
+        <div class="glass">
+          <h4>TOUCH PAD <span class="tag">MOBILE</span></h4>
+          <div class="pad">
+            <button data-a="left">←</button>
+            <button data-a="cw">↻</button>
+            <button data-a="down">↓</button>
+            <button data-a="right">→</button>
+            <button class="w2" data-a="hold">⇄ HOLD</button>
+            <button class="w2 go" data-a="hard">⤓ DROP</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HALL OF FAME ================= -->
+  <section class="view" id="v-fame">
+    <div class="cards" id="fameCards"></div>
+  </section>
+
+  <!-- ================= CODEX ================= -->
+  <section class="view" id="v-codex">
+    <div class="glass codex" style="padding:20px">
+      <h3>Cara bermain</h3>
+      <ul>
+        <li>Susun balok agar membentuk baris penuh. Baris penuh akan terhapus.</li>
+        <li>Hold menyimpan balok untuk dipakai nanti. Hanya bisa sekali per balok.</li>
+        <li>Garis putus-putus (ghost) menunjukkan tempat balok akan mendarat.</li>
+      </ul>
+      <h3>Skor</h3>
+      <ul>
+        <li>1 baris 100, 2 baris 300, 3 baris 500, 4 baris 800 — semuanya dikali level.</li>
+        <li>Combo menambah 50 × combo × level. Soft drop +1 per sel, hard drop +2 per sel.</li>
+      </ul>
+      <h3>Overdrive</h3>
+      <ul>
+        <li>Setiap baris yang dihapus mengisi meter. Saat penuh, Overdrive aktif selama 10 detik.</li>
+        <li>Selama aktif, semua skor dikali 1.5.</li>
+      </ul>
+      <h3>Mode</h3>
+      <ul>
+        <li>Marathon: tanpa batas. Sprint: 40 baris tercepat. Ultra: 2 menit. Zen: tanpa game over.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   AQUASTACK — Emerald Glass Tetris
+   Ubah warna balok di objek COLORS (pasangan warna: terang, gelap).
+   ===================================================================== */
+const COLS = 10, ROWS = 20, CELL = 30;
+
+const COLORS = {
+  I: ['#7cf5ff', '#12b5d6'],
+  J: ['#8fa6ff', '#3b57e6'],
+  L: ['#ffc27a', '#ee7f1a'],
+  O: ['#fff09a', '#f0c21c'],
+  S: ['#8bf5b4', '#1fbf6a'],
+  T: ['#e0a8ff', '#9c4fe0'],
+  Z: ['#ff9aa8', '#e23a55']
+};
+const SHAPES = {
+  I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+  J: [[1,0,0],[1,1,1],[0,0,0]],
+  L: [[0,0,1],[1,1,1],[0,0,0]],
+  O: [[1,1],[1,1]],
+  S: [[0,1,1],[1,1,0],[0,0,0]],
+  T: [[0,1,0],[1,1,1],[0,0,0]],
+  Z: [[1,1,0],[0,1,1],[0,0,0]]
+};
+const MODES = {
+  marathon: { name: 'Marathon', desc: 'Marathon (ENDLESS) · Mode klasik tanpa batas' },
+  sprint:   { name: 'Sprint 40L', desc: 'Sprint 40L · Bersihkan 40 baris secepat mungkin' },
+  ultra:    { name: 'Ultra 2 Menit', desc: 'Ultra · Skor setinggi mungkin dalam 2 menit' },
+  zen:      { name: 'Zen Flow', desc: 'Zen Flow · Santai, tanpa game over' }
+};
+const LINE_SCORE = [0, 100, 300, 500, 800];
+const OD_GAIN = [0, 12, 26, 40, 65];
+const OD_TIME = 10000, ULTRA_TIME = 120000, SPRINT_LINES = 40;
+const DAS = 140, ARR = 35, LOCK_DELAY = 500, MAX_RESETS = 12, CLEAR_ANIM = 170;
+
+const $ = id => document.getElementById(id);
+const rotCW  = m => m[0].map((_, i) => m.map(r => r[i]).reverse());
+const rotCCW = m => m[0].map((_, i) => m.map(r => r[r.length - 1 - i]));
+const pad = (n, l = 6) => String(n).padStart(l, '0');
+const fmt = ms => {
+  const t = Math.max(0, ms), m = Math.floor(t / 60000), s = Math.floor(t / 1000) % 60;
+  return m + ':' + String(s).padStart(2, '0');
+};
+const fmtP = ms => fmt(ms) + '.' + String(Math.floor((ms % 1000) / 10)).padStart(2, '0');
+
+/* ---------------- Opsi & audio ---------------- */
+const opt = { bgm: false, sfx: true, glow: true, shake: true };
+let AC = null;
+function ac() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(f, d, type = 'sine', v = 0.07, when = 0) {
+  const a = ac(); if (!a) return;
+  const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.02);
+}
+function sfx(n, extra) {
+  if (!opt.sfx) return;
+  switch (n) {
+    case 'move':  tone(330, .04, 'square', .02); break;
+    case 'rot':   tone(520, .05, 'triangle', .04); break;
+    case 'hold':  tone(440, .08, 'triangle', .05); tone(660, .08, 'triangle', .05, .06); break;
+    case 'lock':  tone(160, .08, 'sine', .08); break;
+    case 'hard':  tone(110, .14, 'sawtooth', .06); break;
+    case 'clear': [523, 659, 784, 1047].slice(0, Math.min(4, 1 + extra)).forEach((f, i) => tone(f, .16, 'triangle', .07, i * .06)); break;
+    case 'level': [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .14, 'square', .04, i * .07)); break;
+    case 'od':    [392, 587, 784, 1175].forEach((f, i) => tone(f, .2, 'sawtooth', .04, i * .06)); break;
+    case 'over':  [392, 330, 262, 196].forEach((f, i) => tone(f, .28, 'triangle', .07, i * .16)); break;
+    case 'win':   [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .2, 'triangle', .07, i * .1)); break;
+  }
+}
+const BGM_NOTES = [220, 261.63, 293.66, 329.63, 392, 440, 523.25];
+const BGM_PAT = [0,2,4,2, 1,3,5,3, 0,2,4,6, 5,4,2,1];
+let bgmStep = 0, bgmTimer = null;
+function bgmTick() {
+  if (!opt.bgm || !S.running || S.paused || S.over) return;
+  const n = BGM_NOTES[BGM_PAT[bgmStep % 16]];
+  tone(n, .22, 'triangle', .022);
+  if (bgmStep % 4 === 0) tone(n / 2, .45, 'sine', .03);
+  bgmStep++;
+}
+
+/* ---------------- State ---------------- */
+let mode = 'marathon';
+let S = newState();
+let held = { left: false, right: false };
+let dir = 0, dasT = 0, arrT = 0, soft = false;
+
+function newState() {
+  return {
+    running: false, paused: false, over: false,
+    grid: Array.from({ length: ROWS }, () => Array(COLS).fill(0)),
+    cur: null, hold: null, canHold: true, queue: [], bag: [],
+    score: 0, lines: 0, level: 1, combo: 0, time: 0,
+    dropAcc: 0, lockT: 0, resets: 0,
+    od: { meter: 0, active: false, left: 0 },
+    clearing: null
+  };
+}
+function takeBag() {
+  const b = Object.keys(SHAPES);
+  for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+  return b;
+}
+function fillQueue() { while (S.queue.length < 6) { if (!S.bag.length) S.bag = takeBag(); S.queue.push(S.bag.pop()); } }
+function makePiece(t) {
+  const m = SHAPES[t].map(r => r.slice());
+  return { t, m, x: Math.floor((COLS - m[0].length) / 2), y: t === 'I' ? -1 : 0 };
+}
+function collide(m, x, y) {
+  for (let r = 0; r < m.length; r++) for (let c = 0; c < m[r].length; c++) {
+    if (!m[r][c]) continue;
+    const nx = x + c, ny = y + r;
+    if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
+    if (ny >= 0 && S.grid[ny][nx]) return true;
+  }
+  return false;
+}
+function placePiece(t) {
+  S.cur = makePiece(t); S.dropAcc = 0; S.lockT = 0; S.resets = 0;
+  if (collide(S.cur.m, S.cur.x, S.cur.y)) {
+    if (mode === 'zen') { S.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0)); }
+    else { endGame('over'); }
+  }
+}
+function nextPiece() { fillQueue(); placePiece(S.queue.shift()); fillQueue(); S.canHold = true; }
+
+function gravityMs() {
+  if (mode === 'zen') return 900;
+  return Math.max(45, 1000 * Math.pow(0.84, S.level - 1));
+}
+
+/* ---------------- Aksi ---------------- */
+function playable() { return S.running && !S.paused && !S.over && S.cur && !S.clearing; }
+function bumpLock() {
+  if (collide(S.cur.m, S.cur.x, S.cur.y + 1) && S.resets < MAX_RESETS) { S.lockT = 0; S.resets++; }
+}
+function tryMove(dx, dy) {
+  const c = S.cur;
+  if (collide(c.m, c.x + dx, c.y + dy)) return false;
+  c.x += dx; c.y += dy;
+  if (dx) { sfx('move'); bumpLock(); }
+  return true;
+}
+function rotate(kind) {
+  const c = S.cur; if (c.t === 'O') return;
+  const m = kind === 'cw' ? rotCW(c.m) : kind === 'ccw' ? rotCCW(c.m) : rotCW(rotCW(c.m));
+  const kicks = [[0,0],[-1,0],[1,0],[0,-1],[-1,-1],[1,-1],[-2,0],[2,0],[0,-2]];
+  for (const [kx, ky] of kicks) {
+    if (!collide(m, c.x + kx, c.y + ky)) {
+      c.m = m; c.x += kx; c.y += ky; sfx('rot'); bumpLock(); return;
+    }
+  }
+}
+function hardDrop() {
+  let d = 0; while (tryMove(0, 1)) d++;
+  S.score += d * 2; sfx('hard');
+  if (opt.shake) { const w = $('boardwrap'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+  lockPiece();
+}
+function doHold() {
+  if (!playable() || !S.canHold) return;
+  const t = S.cur.t, prev = S.hold;
+  S.hold = t;
+  if (prev) placePiece(prev); else nextPiece();
+  S.canHold = false; sfx('hold');
+}
+function press(a) {
+  if (a === 'pause') return togglePause();
+  if (a === 'restart') return restart();
+  if (!playable()) return;
+  switch (a) {
+    case 'left':  held.left = true;  dir = -1; dasT = 0; arrT = 0; tryMove(-1, 0); break;
+    case 'right': held.right = true; dir = 1;  dasT = 0; arrT = 0; tryMove(1, 0); break;
+    case 'down':  soft = true; break;
+    case 'cw': rotate('cw'); break;
+    case 'ccw': rotate('ccw'); break;
+    case 'flip': rotate('flip'); break;
+    case 'hard': hardDrop(); break;
+    case 'hold': doHold(); break;
+  }
+}
+function release(a) {
+  if (a === 'left')  { held.left = false;  dir = held.right ? 1 : 0; dasT = arrT = 0; }
+  if (a === 'right') { held.right = false; dir = held.left ? -1 : 0; dasT = arrT = 0; }
+  if (a === 'down') soft = false;
+}
+
+/* ---------------- Lock, hapus baris, skor ---------------- */
+function lockPiece() {
+  const c = S.cur; let top = false;
+  c.m.forEach((row, r) => row.forEach((v, k) => {
+    if (!v) return;
+    const y = c.y + r, x = c.x + k;
+    if (y < 0) top = true; else S.grid[y][x] = c.t;
+  }));
+  S.cur = null; sfx('lock');
+  if (top && mode !== 'zen') return endGame('over');
+  if (top) S.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+  const full = [];
+  for (let r = 0; r < ROWS; r++) if (S.grid[r].every(v => v)) full.push(r);
+  if (full.length) { S.clearing = { rows: full, t: 0 }; sfx('clear', full.length); }
+  else { S.combo = 0; nextPiece(); }
+}
+function finishClear() {
+  const rows = S.clearing.rows, n = rows.length;
+  S.grid = S.grid.filter((_, i) => !rows.includes(i));
+  while (S.grid.length < ROWS) S.grid.unshift(Array(COLS).fill(0));
+  S.clearing = null;
+
+  const bonus = S.combo > 0 ? 50 * S.combo * S.level : 0;
+  const mult = S.od.active ? 1.5 : 1;
+  S.score += Math.round((LINE_SCORE[n] * S.level + bonus) * mult);
+  S.combo++;
+  S.lines += n;
+
+  const lv = Math.floor(S.lines / 10) + 1;
+  if (lv > S.level && mode !== 'zen') { S.level = lv; sfx('level'); }
+
+  if (!S.od.active) {
+    S.od.meter = Math.min(100, S.od.meter + OD_GAIN[n]);
+    if (S.od.meter >= 100) { S.od.active = true; S.od.left = OD_TIME; sfx('od'); }
+  }
+  if (mode === 'sprint' && S.lines >= SPRINT_LINES) return endGame('win');
+  nextPiece();
+}
+
+/* ---------------- Game flow ---------------- */
+function startGame() {
+  ac(); S.running = true; S.paused = false;
+  $('overlay').classList.add('hide');
+  nextPiece();
+}
+function restart() {
+  S = newState(); held.left = held.right = false; dir = 0; soft = false;
+  refreshBest(); startGame();
+}
+function resetToStart() {
+  S = newState(); held.left = held.right = false; dir = 0; soft = false;
+  showOverlay('AQUASTACK', MODES[mode].desc + '. Tekan Enter atau klik tombol untuk mulai.', 'Mulai');
+  refreshBest();
+}
+function togglePause() {
+  if (!S.running || S.over) return;
+  S.paused = !S.paused;
+  if (S.paused) showOverlay('Dijeda', 'Tekan P atau klik tombol untuk lanjut.', 'Lanjut');
+  else $('overlay').classList.add('hide');
+}
+function showOverlay(t, s, b) {
+  $('ovTitle').textContent = t; $('ovSub').textContent = s; $('ovBtn').textContent = b;
+  $('overlay').classList.remove('hide');
+}
+function endGame(kind) {
+  S.over = true; S.cur = null;
+  const finished = kind === 'win' || kind === 'time';
+  sfx(kind === 'over' ? 'over' : 'win');
+  const rec = { score: S.score, lines: S.lines, time: S.time, date: new Date().toLocaleDateString('id-ID') };
+  let valid = S.score > 0;
+  if (mode === 'sprint') valid = kind === 'win';
+  if (valid) saveRecord(mode, rec);
+  refreshBest();
+  let title = kind === 'over' ? 'Game Over' : kind === 'win' ? 'Selesai!' : 'Waktu habis!';
+  let sub = 'Skor ' + S.score + ' · ' + S.lines + ' baris';
+  if (mode === 'sprint' && kind === 'win') sub = 'Waktu ' + fmtP(S.time) + ' · skor ' + S.score;
+  showOverlay(title, sub, 'Main lagi');
+}
+
+/* ---------------- Hall of Fame ---------------- */
+function loadRecords(m) {
+  try { return JSON.parse(localStorage.getItem('aquastack_' + m) || '[]'); } catch (e) { return []; }
+}
+function saveRecord(m, rec) {
+  const list = loadRecords(m); list.push(rec);
+  list.sort(m === 'sprint' ? (a, b) => a.time - b.time : (a, b) => b.score - a.score);
+  try { localStorage.setItem('aquastack_' + m, JSON.stringify(list.slice(0, 5))); } catch (e) {}
+}
+function refreshBest() {
+  const list = loadRecords(mode), top = list[0];
+  if (mode === 'sprint') { $('bestLbl').textContent = 'BEST TIME'; $('best').textContent = top ? fmtP(top.time) : '--:--'; }
+  else { $('bestLbl').textContent = 'BEST'; $('best').textContent = pad(top ? top.score : 0); }
+}
+function renderFame() {
+  $('fameCards').innerHTML = Object.keys(MODES).map(m => {
+    const list = loadRecords(m);
+    const rows = list.length ? '<table><tr><th>#</th><th>' + (m === 'sprint' ? 'WAKTU' : 'SKOR') + '</th><th>BARIS</th><th>TANGGAL</th></tr>' +
+      list.map((r, i) => '<tr><td>' + (i + 1) + '</td><td>' + (m === 'sprint' ? fmtP(r.time) : r.score) + '</td><td>' + r.lines + '</td><td>' + r.date + '</td></tr>').join('') + '</table>'
+      : '<div class="empty">Belum ada rekor. Mainkan mode ini dulu.</div>';
+    return '<div class="glass"><h4>' + MODES[m].name.toUpperCase() + '</h4>' + rows + '</div>';
+  }).join('');
+}
+
+/* ---------------- Update loop ---------------- */
+function update(dt) {
+  S.time += dt;
+  if (mode === 'ultra' && S.time >= ULTRA_TIME) { S.time = ULTRA_TIME; return endGame('time'); }
+
+  if (S.od.active) {
+    S.od.left -= dt;
+    if (S.od.left <= 0) { S.od.active = false; S.od.meter = 0; S.od.left = 0; }
+  }
+  if (S.clearing) {
+    S.clearing.t += dt;
+    if (S.clearing.t >= CLEAR_ANIM) finishClear();
+    return;
+  }
+  if (!S.cur) return;
+
+  if (dir !== 0) {
+    dasT += dt;
+    if (dasT >= DAS) { arrT += dt; while (arrT >= ARR) { if (!tryMove(dir, 0)) { arrT = 0; break; } arrT -= ARR; } }
+  }
+
+  const g = soft ? Math.min(gravityMs(), 40) : gravityMs();
+  S.dropAcc += dt;
+  while (S.dropAcc >= g) {
+    S.dropAcc -= g;
+    if (collide(S.cur.m, S.cur.x, S.cur.y + 1)) { S.dropAcc = 0; break; }
+    S.cur.y++; if (soft) S.score += 1;
+  }
+  if (collide(S.cur.m, S.cur.x, S.cur.y + 1)) {
+    S.lockT += dt;
+    if (S.lockT >= LOCK_DELAY) lockPiece();
+  } else S.lockT = 0;
+}
+
+/* ---------------- Render ---------------- */
+const bctx = $('board').getContext('2d');
+const hctx = $('holdC').getContext('2d');
+const nctx = $('nextC').getContext('2d');
+
+function rr(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+function drawCell(c, x, y, s, t, alpha = 1, ghost = false) {
+  const [a, b] = COLORS[t], p = 1.5;
+  if (ghost) {
+    c.save(); c.globalAlpha = .6; c.strokeStyle = a; c.lineWidth = 2; c.setLineDash([4, 3]);
+    rr(c, x + 2, y + 2, s - 4, s - 4, 6); c.stroke(); c.restore(); return;
+  }
+  c.save(); c.globalAlpha = alpha;
+  const g = c.createLinearGradient(x, y, x, y + s);
+  g.addColorStop(0, a); g.addColorStop(1, b);
+  c.fillStyle = g;
+  if (opt.glow) { c.shadowColor = b; c.shadowBlur = 9; }
+  rr(c, x + p, y + p, s - p * 2, s - p * 2, 7); c.fill();
+  c.shadowBlur = 0;
+  c.fillStyle = 'rgba(255,255,255,.38)';
+  rr(c, x + 5, y + 4, s - 10, (s - 8) / 3.2, 4); c.fill();
+  c.restore();
+}
+function ghostY() {
+  let y = S.cur.y; while (!collide(S.cur.m, S.cur.x, y + 1)) y++; return y;
+}
+function drawBoard() {
+  const W = COLS * CELL, H = ROWS * CELL, c = bctx;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = 'rgba(2,14,12,.9)'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = 'rgba(60,255,200,.07)'; c.lineWidth = 1; c.beginPath();
+  for (let i = 1; i < COLS; i++) { c.moveTo(i * CELL + .5, 0); c.lineTo(i * CELL + .5, H); }
+  for (let i = 1; i < ROWS; i++) { c.moveTo(0, i * CELL + .5); c.lineTo(W, i * CELL + .5); }
+  c.stroke();
+
+  for (let r = 0; r < ROWS; r++) for (let k = 0; k < COLS; k++) {
+    const t = S.grid[r][k]; if (t) drawCell(c, k * CELL, r * CELL, CELL, t);
+  }
+  if (S.clearing) {
+    const p = S.clearing.t / CLEAR_ANIM;
+    S.clearing.rows.forEach(r => { c.fillStyle = 'rgba(220,255,248,' + (0.95 - 0.7 * p) + ')'; c.fillRect(0, r * CELL, W, CELL); });
+  }
+  if (S.cur) {
+    const gy = ghostY(), m = S.cur.m;
+    m.forEach((row, r) => row.forEach((v, k) => {
+      if (v && gy !== S.cur.y) drawCell(c, (S.cur.x + k) * CELL, (gy + r) * CELL, CELL, S.cur.t, 1, true);
+    }));
+    m.forEach((row, r) => row.forEach((v, k) => {
+      if (v && S.cur.y + r >= 0) drawCell(c, (S.cur.x + k) * CELL, (S.cur.y + r) * CELL, CELL, S.cur.t);
+    }));
+  }
+}
+function mini(ctx, t, ax, ay, aw, ah, cs, alpha) {
+  if (!t) return;
+  const m = SHAPES[t]; let r0 = 9, r1 = -1, c0 = 9, c1 = -1;
+  m.forEach((row, r) => row.forEach((v, k) => { if (v) { r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, k); c1 = Math.max(c1, k); } }));
+  const w = (c1 - c0 + 1) * cs, h = (r1 - r0 + 1) * cs, ox = ax + (aw - w) / 2, oy = ay + (ah - h) / 2;
+  m.forEach((row, r) => row.forEach((v, k) => { if (v) drawCell(ctx, ox + (k - c0) * cs, oy + (r - r0) * cs, cs, t, alpha); }));
+}
+function drawSide() {
+  hctx.clearRect(0, 0, 200, 86);
+  mini(hctx, S.hold, 0, 0, 200, 86, 24, S.canHold ? 1 : .4);
+  nctx.clearRect(0, 0, 200, 260);
+  for (let i = 0; i < 4; i++) mini(nctx, S.queue[i], 0, i * 65, 200, 65, i === 0 ? 22 : 18, 1);
+  $('holdState').textContent = S.canHold ? 'siap' : 'terkunci';
+}
+function drawHUD() {
+  $('score').textContent = pad(S.score);
+  $('lvl').textContent = S.level;
+  $('lines').textContent = mode === 'sprint' ? S.lines + '/' + SPRINT_LINES : S.lines;
+  $('combo').textContent = '×' + Math.max(0, S.combo - 1 < 0 ? 0 : S.combo - 1);
+  if (mode === 'ultra') { $('timeLbl').textContent = 'SISA'; $('timeV').textContent = fmt(ULTRA_TIME - S.time); }
+  else { $('timeLbl').textContent = 'TIME'; $('timeV').textContent = fmt(S.time); }
+  const lp = mode === 'zen' ? 0 : S.lines % 10;
+  $('lvlText').textContent = lp + ' / 10';
+  $('lvlFill').style.width = (lp * 10) + '%';
+
+  const od = S.od, on = od.active;
+  $('odBadge').classList.toggle('on', on);
+  $('odBadge').textContent = on ? 'OVERDRIVE 1.5×' : 'OVERDRIVE';
+  $('odMeter').classList.toggle('od', on);
+  $('boardwrap').classList.toggle('od', on);
+  $('odTag').textContent = on ? 'ACTIVE 1.5×' : 'STANDBY';
+  $('odFill').style.width = (on ? (od.left / OD_TIME) * 100 : od.meter) + '%';
+  $('odText').textContent = on ? 'OVERDRIVE ACTIVE: ' + (od.left / 1000).toFixed(1) + 's' : 'Charge: ' + Math.floor(od.meter) + '%';
+}
+
+let last = performance.now();
+function frame(ts) {
+  const dt = Math.min(50, ts - last); last = ts;
+  if (S.running && !S.paused && !S.over) update(dt);
+  drawBoard(); drawSide(); drawHUD();
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- UI ---------------- */
+function setView(v) {
+  document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  if (v !== 'arena' && S.running && !S.paused && !S.over) togglePause();
+  if (v === 'fame') renderFame();
+}
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $('modeDesc').textContent = MODES[m].desc;
+  $('modePill').textContent = MODES[m].name;
+  resetToStart();
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setView(b.dataset.view));
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+document.querySelectorAll('.card').forEach(b => b.onclick = () => { setMode(b.dataset.mode); setView('arena'); });
+$('hubPlay').onclick = () => setView('arena');
+$('ovBtn').onclick = () => {
+  if (S.paused) togglePause();
+  else if (S.over || S.running) restart();
+  else startGame();
+};
+$('bPause').onclick = () => press('pause');
+$('bRestart').onclick = () => restart();
+
+function toggleBtn(id, key) {
+  $(id).onclick = () => {
+    opt[key] = !opt[key]; $(id).classList.toggle('on', opt[key]);
+    if (key === 'glow') $('boardwrap').classList.toggle('glow-off', !opt.glow);
+    if (key === 'bgm' && opt.bgm) ac();
+  };
+}
+toggleBtn('tBgm', 'bgm'); toggleBtn('tSfx', 'sfx'); toggleBtn('tGlow', 'glow'); toggleBtn('tShake', 'shake');
+bgmTimer = setInterval(bgmTick, 230);
+
+/* Touch pad */
+document.querySelectorAll('.pad button').forEach(b => {
+  const a = b.dataset.a;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); ac(); if (!S.running && !S.over) startGame(); else press(a); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => release(a)));
+});
+
+/* Keyboard */
+const KEYMAP = {
+  ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ArrowUp: 'cw',
+  KeyX: 'cw', KeyZ: 'ccw', KeyA: 'flip', Space: 'hard',
+  KeyC: 'hold', ShiftLeft: 'hold', ShiftRight: 'hold', KeyP: 'pause', Escape: 'pause', KeyR: 'restart'
+};
+addEventListener('keydown', e => {
+  if (!$('v-arena').classList.contains('on')) return;
+  if (e.code === 'Enter' && !$('overlay').classList.contains('hide')) { e.preventDefault(); $('ovBtn').click(); return; }
+  const a = KEYMAP[e.code]; if (!a) return;
+  e.preventDefault();
+  if (e.repeat && a !== 'left' && a !== 'right' && a !== 'down') return;
+  if (e.repeat) return;
+  press(a);
+});
+addEventListener('keyup', e => {
+  const a = KEYMAP[e.code]; if (a) release(a);
+});
+addEventListener('blur', () => { held.left = held.right = false; dir = 0; soft = false; if (S.running && !S.paused && !S.over) togglePause(); });
+
+/* Mulai */
+$('modeDesc').textContent = MODES[mode].desc;
+resetToStart();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

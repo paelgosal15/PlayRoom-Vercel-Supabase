@@ -1,0 +1,6 @@
+**/*.php
+**/koneksi.php
+**/database.txt
+**/.DS_Store
+tugas_1/uploads/**
+tugas_4/audio/**

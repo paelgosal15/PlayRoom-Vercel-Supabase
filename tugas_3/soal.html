@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quiz Seru Interaktif</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #6c63ff, #9d1cff);
+        }
+        .card {
+            background: #fff;
+            width: 100%;
+            max-width: 460px;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, .25);
+        }
+        .atas { display: flex; justify-content: space-between; align-items: center; }
+        h1 { margin: 0; font-size: 20px; color: #4f46e5; }
+        .skor {
+            background: #eef2ff;
+            color: #4f46e5;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 5px 12px;
+            border-radius: 20px;
+        }
+        hr { border: none; border-top: 1px solid #e5e7eb; margin: 14px 0; }
+        .meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            font-weight: bold;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+        h2 { font-size: 17px; line-height: 1.45; color: #1f2937; margin: 10px 0 16px; }
+        .opsi {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #374151;
+            cursor: pointer;
+            transition: .15s;
+        }
+        .opsi:hover:not(:disabled) { border-color: #6c63ff; background: #f5f3ff; }
+        .opsi:disabled { cursor: default; }
+        .opsi.benar { background: #dcfce7; border-color: #22c55e; color: #166534; font-weight: bold; }
+        .opsi.salah { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+        .lanjut {
+            width: 100%;
+            margin-top: 4px;
+            padding: 12px;
+            background: #6c63ff;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .lanjut:hover { background: #4f46e5; }
+        .lanjut[hidden], .card[hidden] { display: none; }
+        .hasil { text-align: center; }
+        .hasil .besar { font-size: 54px; font-weight: bold; color: #4f46e5; margin: 10px 0 0; }
+        .hasil p { color: #4b5563; margin: 6px 0 18px; }
+    </style>
+</head>
+<body>
+
+<div class="card" id="kuis">
+    <div class="atas">
+        <h1>🎲 Random AI Quiz</h1>
+        <span class="skor" id="skor">Skor: 0</span>
+    </div>
+    <hr>
+    <div class="meta">
+        <span id="kategori"></span>
+        <span id="nomor"></span>
+    </div>
+    <h2 id="pertanyaan"></h2>
+    <div id="pilihan"></div>
+    <button class="lanjut" id="lanjut" hidden>Soal Berikutnya</button>
+</div>
+
+<div class="card hasil" id="hasil" hidden>
+    <h1>🎉 Kuis Selesai</h1>
+    <div class="besar" id="skorAkhir">0</div>
+    <p id="ringkasan"></p>
+    <button class="lanjut" id="ulang">Main Lagi</button>
+</div>
+
+<script>
+    const bank = [
+        { k: "Pengetahuan Umum", q: "Apa ibu kota negara Australia?", o: ["Canberra", "Sydney", "Melbourne", "Perth"], a: 0 },
+        { k: "Sains: Astronomi", q: "Planet manakah yang paling besar di tata surya?", o: ["Saturnus", "Jupiter", "Neptunus", "Bumi"], a: 1 },
+        { k: "Sejarah Indonesia", q: "Pada tahun berapa Proklamasi Kemerdekaan Indonesia dibacakan?", o: ["1942", "1945", "1949", "1950"], a: 1 },
+        { k: "Teknologi: Web", q: "HTML adalah singkatan dari apa?", o: ["HighText Machine Language", "HyperTool Markup Logic", "HyperText Markup Language", "Home Tool Markup Language"], a: 2 },
+        { k: "Geografi Indonesia", q: "Apa nama puncak tertinggi di Indonesia?", o: ["Semeru", "Rinjani", "Kerinci", "Puncak Jaya"], a: 3 },
+        { k: "Sains: Kimia", q: "Unsur kimia dengan simbol Fe adalah...", o: ["Besi", "Emas", "Perak", "Timah"], a: 0 },
+        { k: "Olahraga", q: "Berapa jumlah pemain inti satu tim sepak bola di lapangan?", o: ["9", "10", "11", "12"], a: 2 },
+        { k: "Teknologi: Perusahaan", q: "Perusahaan apa yang mengembangkan sistem operasi Android?", o: ["Apple", "Microsoft", "Samsung", "Google"], a: 3 },
+        { k: "Sains: Biologi", q: "Apa mamalia terbesar di dunia?", o: ["Paus biru", "Gajah afrika", "Jerapah", "Badak putih"], a: 0 },
+        { k: "Seni Budaya", q: "Alat musik tradisional dari bambu asal Jawa Barat adalah...", o: ["Sasando", "Angklung", "Tifa", "Kolintang"], a: 1 },
+        { k: "Matematika", q: "Berapa hasil dari 12 x 12?", o: ["124", "132", "144", "148"], a: 2 },
+        { k: "Geografi Dunia", q: "Samudra manakah yang paling luas?", o: ["Atlantik", "Hindia", "Arktik", "Pasifik"], a: 3 },
+        { k: "Teknologi: Web", q: "CSS adalah singkatan dari apa?", o: ["Cascading Style Sheets", "Creative Style System", "Computer Style Sheets", "Colorful Style Sheets"], a: 0 },
+        { k: "Game", q: "Apa pekerjaan karakter Mario di seri game Super Mario?", o: ["Dokter gigi", "Tukang ledeng", "Koki", "Pilot"], a: 1 },
+        { k: "Sains: Astronomi", q: "Planet manakah yang paling dekat dengan Matahari?", o: ["Venus", "Mars", "Merkurius", "Bumi"], a: 2 },
+        { k: "Sejarah & Budaya", q: "Candi Buddha besar di Magelang yang terkenal adalah...", o: ["Prambanan", "Mendut", "Sewu", "Borobudur"], a: 3 }
+    ];
+
+    const JUMLAH = 10;
+    let soal = [], idx = 0, skor = 0, benar = 0, terjawab = false;
+    const $ = id => document.getElementById(id);
+
+    function acak(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    function mulai() {
+        soal = acak(bank).slice(0, JUMLAH);
+        idx = 0; skor = 0; benar = 0;
+        $('hasil').hidden = true;
+        $('kuis').hidden = false;
+        tampil();
+    }
+
+    function tampil() {
+        terjawab = false;
+        const s = soal[idx];
+        $('skor').textContent = 'Skor: ' + skor;
+        $('kategori').textContent = s.k;
+        $('nomor').textContent = 'Soal ' + (idx + 1) + ' dari ' + soal.length;
+        $('pertanyaan').textContent = s.q;
+        $('lanjut').hidden = true;
+        $('lanjut').textContent = (idx === soal.length - 1) ? 'Lihat Hasil' : 'Soal Berikutnya';
+
+        const box = $('pilihan');
+        box.innerHTML = '';
+        acak(s.o).forEach(teks => {
+            const b = document.createElement('button');
+            b.className = 'opsi';
+            b.textContent = teks;
+            b.onclick = () => jawab(b, teks === s.o[s.a]);
+            box.appendChild(b);
+        });
+    }
+
+    function jawab(tombol, betul) {
+        if (terjawab) return;
+        terjawab = true;
+        const kunci = soal[idx].o[soal[idx].a];
+        document.querySelectorAll('.opsi').forEach(b => {
+            b.disabled = true;
+            if (b.textContent === kunci) b.classList.add('benar');
+        });
+        if (betul) { skor += 10; benar++; }
+        else { tombol.classList.add('salah'); }
+        $('skor').textContent = 'Skor: ' + skor;
+        $('lanjut').hidden = false;
+    }
+
+    function selesai() {
+        $('kuis').hidden = true;
+        $('hasil').hidden = false;
+        $('skorAkhir').textContent = skor;
+        let pesan = 'Ayo coba lagi, pasti bisa lebih baik!';
+        if (benar === soal.length) pesan = 'Sempurna! Semua jawabanmu benar.';
+        else if (benar >= soal.length * 0.7) pesan = 'Hebat! Pengetahuanmu bagus.';
+        else if (benar >= soal.length * 0.4) pesan = 'Lumayan, terus berlatih ya.';
+        $('ringkasan').textContent = 'Kamu menjawab ' + benar + ' dari ' + soal.length + ' soal dengan benar. ' + pesan;
+    }
+
+    $('lanjut').onclick = () => {
+        idx++;
+        if (idx < soal.length) tampil();
+        else selesai();
+    };
+    $('ulang').onclick = mulai;
+
+    mulai();
+</script>
+</body>
+</html>

@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="lembayung">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teka-Teki Silang 25×25</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --cell: 30px; }
+
+  /* ====== TEMA WARNA ====== */
+  [data-theme="lembayung"] {
+    --bg1:#1b0f3f; --bg2:#3a1466; --bg3:#0f3a63;
+    --panel:rgba(255,255,255,.08); --panel-line:rgba(255,255,255,.16);
+    --text:#f6f1ff; --muted:#b9acec;
+    --cell-bg:#2d2368; --cell-line:#5446b0; --cell-text:#ffffff;
+    --word:#5b46d6; --active:#ffc233; --active-text:#2a1a00;
+    --accent:#35e0c2; --accent2:#ff6fae; --num:#c9c0ff;
+    --ok:#4ff0a8; --bad:#ff5c7a;
+  }
+  [data-theme="senja"] {
+    --bg1:#2b0b2e; --bg2:#7a1f4b; --bg3:#d9622b;
+    --panel:rgba(255,255,255,.10); --panel-line:rgba(255,255,255,.22);
+    --text:#fff4ec; --muted:#ffd2bd;
+    --cell-bg:#4a1740; --cell-line:#a2345f; --cell-text:#fff7f0;
+    --word:#c4416b; --active:#ffe066; --active-text:#3b1200;
+    --accent:#ffb347; --accent2:#ff7a9c; --num:#ffc9b0;
+    --ok:#9dffb0; --bad:#ff4d4d;
+  }
+  [data-theme="samudra"] {
+    --bg1:#021a2e; --bg2:#06476b; --bg3:#0a7a8f;
+    --panel:rgba(255,255,255,.08); --panel-line:rgba(255,255,255,.18);
+    --text:#e9fbff; --muted:#9fd4e3;
+    --cell-bg:#0d3552; --cell-line:#2a7ea6; --cell-text:#f2fdff;
+    --word:#1790c4; --active:#ff8a5c; --active-text:#2a0d00;
+    --accent:#5ef2e0; --accent2:#7fb5ff; --num:#a8e6ff;
+    --ok:#6dffb3; --bad:#ff6b81;
+  }
+  [data-theme="permen"] {
+    --bg1:#fff0f7; --bg2:#eaf4ff; --bg3:#f1ffe9;
+    --panel:rgba(255,255,255,.75); --panel-line:rgba(120,90,200,.2);
+    --text:#2b2250; --muted:#7a6fa8;
+    --cell-bg:#ffffff; --cell-line:#d5c8f3; --cell-text:#2b2250;
+    --word:#ffd9ec; --active:#7c5cff; --active-text:#ffffff;
+    --accent:#7c5cff; --accent2:#ff5fa2; --num:#8b7bd0;
+    --ok:#12a56b; --bad:#e0365a;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: 'Nunito', system-ui, sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 500px at 10% -10%, var(--bg3), transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, var(--bg2), transparent 60%),
+      var(--bg1);
+    background-attachment: fixed;
+    transition: background .4s;
+  }
+  .app { max-width: 1240px; margin: 0 auto; padding: 22px 18px 40px; }
+
+  /* ====== HEADER ====== */
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  h1 { font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 2rem; margin: 0; line-height: 1.1; }
+  h1 span { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+  .progress { display: flex; align-items: center; gap: 10px; min-width: 220px; }
+  .bar { flex: 1; height: 10px; border-radius: 99px; background: var(--panel); border: 1px solid var(--panel-line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .35s; }
+  .pct { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 42px; text-align: right; }
+
+  /* ====== TOOLBAR ====== */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px; align-items: center; }
+  .toolbar .spacer { flex: 1; }
+  button {
+    font: inherit; font-weight: 700; font-size: .85rem; color: var(--text);
+    background: var(--panel); border: 1px solid var(--panel-line);
+    padding: 8px 14px; border-radius: 12px; cursor: pointer;
+    transition: transform .12s, background .2s, border-color .2s;
+  }
+  button:hover { background: var(--panel-line); }
+  button:active { transform: translateY(1px) scale(.98); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; color: #1a1033; }
+  [data-theme="permen"] button.primary { color: #fff; }
+  button.sq { width: 36px; padding: 8px 0; text-align: center; }
+
+  /* ====== CLUE BAR ====== */
+  .clue-bar {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--panel); border: 1px solid var(--panel-line);
+    border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; min-height: 48px;
+    backdrop-filter: blur(6px);
+  }
+  .badge { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #1a1033; font-weight: 800; font-size: .78rem; padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
+  [data-theme="permen"] .badge { color: #fff; }
+  #clueText { font-weight: 700; }
+
+  /* ====== LAYOUT ====== */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+  .board-wrap {
+    background: var(--panel); border: 1px solid var(--panel-line); border-radius: 18px;
+    padding: 14px; overflow: auto; max-height: 78vh; backdrop-filter: blur(6px);
+  }
+  #board { display: grid; gap: 2px; width: max-content; margin: 0 auto; }
+
+  .cell { width: var(--cell); height: var(--cell); border-radius: 6px; position: relative; display: flex; align-items: center; justify-content: center; user-select: none; }
+  .cell.empty { background: transparent; }
+  .cell.filled {
+    background: var(--cell-bg); border: 1px solid var(--cell-line); color: var(--cell-text);
+    cursor: pointer; font-family: 'Baloo 2', sans-serif; font-weight: 700;
+    font-size: calc(var(--cell) * .56); line-height: 1;
+    transition: background .12s, transform .12s;
+  }
+  .cell.filled:hover { border-color: var(--accent); }
+  .cell.inword { background: var(--word); border-color: var(--accent); }
+  [data-theme="permen"] .cell.inword { color: #2b2250; }
+  .cell.active { background: var(--active); color: var(--active-text); border-color: var(--active); transform: scale(1.08); z-index: 2; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  .cell.ok { color: var(--ok); }
+  .cell.active.ok { color: var(--active-text); }
+  .cell.bad { background: var(--bad) !important; border-color: var(--bad) !important; color: #fff !important; }
+  .cell.hint { box-shadow: inset 0 0 0 2px var(--accent2); }
+  .cell .n { position: absolute; top: 1px; left: 3px; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: calc(var(--cell) * .3); color: var(--num); line-height: 1; pointer-events: none; }
+  .cell.active .n { color: var(--active-text); opacity: .75; }
+  [data-theme="permen"] .cell.inword .n { color: #7a3a9a; }
+
+  /* ====== PANEL PETUNJUK ====== */
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 18px; padding: 12px 8px 8px 14px; backdrop-filter: blur(6px); }
+  .card h2 { font-family: 'Baloo 2', sans-serif; font-size: 1.05rem; margin: 0 0 8px; color: var(--accent); }
+  .list { list-style: none; margin: 0; padding: 0 6px 0 0; max-height: 300px; overflow-y: auto; position: relative; }
+  .list li { display: flex; gap: 8px; padding: 7px 8px; border-radius: 10px; font-size: .86rem; line-height: 1.35; cursor: pointer; transition: background .15s; }
+  .list li:hover { background: var(--panel-line); }
+  .list li b { color: var(--accent2); min-width: 22px; text-align: right; font-variant-numeric: tabular-nums; }
+  .list li.current { background: linear-gradient(90deg, var(--word), transparent); outline: 1px solid var(--accent); }
+  .list li.done { opacity: .5; text-decoration: line-through; }
+  .list::-webkit-scrollbar, .board-wrap::-webkit-scrollbar { width: 8px; height: 8px; }
+  .list::-webkit-scrollbar-thumb, .board-wrap::-webkit-scrollbar-thumb { background: var(--panel-line); border-radius: 99px; }
+
+  /* ====== TOAST ====== */
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(30px); opacity: 0; pointer-events: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #1a1033; font-weight: 800; padding: 14px 22px; border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.35); transition: all .35s; z-index: 50; }
+  [data-theme="permen"] .toast { color: #fff; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  #kb { position: fixed; opacity: 0; pointer-events: none; left: -100px; top: 0; width: 1px; height: 1px; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .list { max-height: 220px; }
+    h1 { font-size: 1.6rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div>
+      <h1>Teka-Teki <span>Silang</span> 25×25</h1>
+      <p class="sub">Ketuk kotak untuk mulai, ketuk lagi untuk ganti arah.</p>
+    </div>
+    <div class="progress">
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="pct" id="pct">0%</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="primary" id="btnNew">Game Baru</button>
+    <button id="btnCheck">Periksa</button>
+    <button id="btnHint">Bantu 1 Huruf</button>
+    <button id="btnReveal">Tampilkan Jawaban</button>
+    <span class="spacer"></span>
+    <button class="sq" id="btnMinus" aria-label="Perkecil">−</button>
+    <button class="sq" id="btnPlus" aria-label="Perbesar">+</button>
+    <button id="btnTheme">Tema</button>
+  </div>
+
+  <div class="clue-bar">
+    <span class="badge" id="clueBadge">–</span>
+    <span id="clueText">Memuat teka-teki…</span>
+  </div>
+
+  <div class="layout">
+    <div class="board-wrap"><div id="board"></div></div>
+    <div class="side">
+      <div class="card"><h2>Mendatar →</h2><ul class="list" id="listA"></ul></div>
+      <div class="card"><h2>Menurun ↓</h2><ul class="list" id="listD"></ul></div>
+    </div>
+  </div>
+</div>
+
+<input id="kb" type="text" autocomplete="off" autocapitalize="characters" aria-hidden="true" tabindex="-1">
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ DAFTAR KATA & PETUNJUK ============ */
+const WORDS = [
+  ['SUNGAI','Aliran air menuju laut'],['KERETA','Kendaraan yang berjalan di atas rel'],['TEMPE','Makanan fermentasi dari kedelai'],
+  ['PUTIH','Warna bagian bawah bendera Indonesia'],['MERAH','Warna bagian atas bendera Indonesia'],['KERBAU','Hewan pembajak sawah'],
+  ['TAHU','Makanan olahan dari sari kedelai'],['RAK','Perabot tempat menaruh buku'],['GUNUNG','Dataran tinggi yang menjulang'],
+  ['JENDELA','Bukaan pada dinding tempat cahaya masuk'],['KOMPUTER','Mesin pengolah data'],['PENSIL','Alat tulis yang bisa dihapus'],
+  ['PETANI','Orang yang bercocok tanam'],['JAM','Penunjuk waktu'],['SISWA','Peserta didik'],['LAUT','Perairan luas berair asin'],
+  ['PANTAI','Tepi laut berpasir'],['HUJAN','Air yang jatuh dari awan'],['MATAHARI','Bintang pusat tata surya'],
+  ['BULAN','Satelit alami bumi'],['BINTANG','Benda langit yang berkelap-kelip di malam hari'],['PELANGI','Lengkung tujuh warna setelah hujan'],
+  ['ANGIN','Udara yang bergerak'],['HUTAN','Lahan luas yang penuh pepohonan'],['POHON','Tumbuhan berbatang keras'],
+  ['BUNGA','Bagian tanaman yang indah dan harum'],['DAUN','Bagian tanaman tempat fotosintesis'],['AKAR','Bagian tumbuhan yang menyerap air dari tanah'],
+  ['BUAH','Hasil tanaman yang bisa dimakan'],['PISANG','Buah kuning yang disukai monyet'],['APEL','Buah bulat berwarna merah atau hijau'],
+  ['JERUK','Buah bulat berasa asam segar'],['MANGGA','Buah tropis berdaging kuning'],['NASI','Makanan pokok dari beras'],
+  ['SATE','Daging tusuk bakar berbumbu kacang'],['RENDANG','Masakan daging khas Minang'],['SOTO','Sup berkuah khas Indonesia'],
+  ['BAKSO','Bola daging berkuah'],['GADOGADO','Sayuran berbumbu kacang'],['KOPI','Minuman hitam dari biji yang diseduh'],
+  ['TEH','Minuman dari daun yang diseduh'],['SUSU','Minuman putih bergizi'],['GARAM','Bumbu dapur yang rasanya asin'],
+  ['GULA','Pemanis alami'],['KUCING','Hewan peliharaan yang mengeong'],['ANJING','Hewan setia penjaga rumah'],
+  ['BURUNG','Hewan bersayap yang berkicau'],['IKAN','Hewan air yang bernapas dengan insang'],['HARIMAU','Kucing besar berloreng'],
+  ['GAJAH','Hewan darat terbesar yang berbelalai'],['KELINCI','Hewan berkuping panjang pemakan wortel'],['KUDA','Hewan tunggangan yang berlari kencang'],
+  ['KATAK','Hewan amfibi yang pandai melompat'],['SEMUT','Serangga kecil yang pekerja keras'],['LEBAH','Serangga penghasil madu'],
+  ['KUPUKUPU','Serangga bersayap indah yang awalnya ulat'],['SEKOLAH','Tempat murid belajar'],['GURU','Pengajar di sekolah'],
+  ['BUKU','Kumpulan halaman untuk dibaca'],['PENA','Alat tulis bertinta'],['PENGHAPUS','Alat untuk menghilangkan tulisan pensil'],
+  ['MEJA','Perabot tempat menulis atau makan'],['KURSI','Tempat duduk berkaki'],['LEMARI','Perabot penyimpan pakaian'],
+  ['KASUR','Alas empuk untuk tidur'],['LAMPU','Penerang ruangan'],['RUMAH','Tempat tinggal keluarga'],['PINTU','Jalan masuk ke dalam ruangan'],
+  ['ATAP','Penutup bagian atas bangunan'],['DAPUR','Ruang untuk memasak'],['SEPEDA','Kendaraan roda dua yang dikayuh'],
+  ['MOTOR','Kendaraan roda dua bermesin'],['MOBIL','Kendaraan roda empat'],['PESAWAT','Kendaraan yang terbang di udara'],
+  ['KAPAL','Kendaraan pengarung laut'],['STASIUN','Tempat pemberhentian kereta api'],['MONAS','Tugu kebanggaan Jakarta'],
+  ['BOROBUDUR','Candi Buddha terbesar di Magelang'],['BALI','Pulau Dewata'],['GARUDA','Burung lambang negara Indonesia'],
+  ['PANCASILA','Dasar negara Indonesia'],['MERDEKA','Bebas dari penjajahan'],['BATIK','Kain bermotif khas Indonesia'],
+  ['ANGKLUNG','Alat musik bambu dari Jawa Barat'],['GAMELAN','Seperangkat alat musik tradisional Jawa'],['WAYANG','Pertunjukan boneka kulit'],
+  ['GITAR','Alat musik petik berdawai enam'],['PIANO','Alat musik bertuts hitam putih'],['DRUM','Alat musik pukul'],
+  ['LAGU','Nyanyian yang bernada'],['TARI','Gerak tubuh berirama'],['LUKISAN','Karya seni di atas kanvas'],
+  ['FILM','Tontonan gambar bergerak di bioskop'],['GAME','Permainan di layar komputer atau ponsel'],
+  ['INTERNET','Jaringan global penghubung komputer'],['LAYAR','Bagian perangkat yang menampilkan gambar'],
+  ['MOUSE','Alat penunjuk pada komputer'],['SERVER','Komputer penyedia layanan jaringan'],['DATA','Kumpulan fakta atau angka'],
+  ['KODE','Barisan perintah dari pemrogram'],['APLIKASI','Perangkat lunak di ponsel'],['BROWSER','Peramban untuk membuka situs'],
+  ['WEBSITE','Situs di internet'],['ROBOT','Mesin yang bisa bergerak otomatis'],['MATEMATIKA','Pelajaran tentang angka dan hitungan'],
+  ['BIOLOGI','Ilmu tentang makhluk hidup'],['FISIKA','Ilmu tentang gaya dan energi'],['KIMIA','Ilmu tentang zat dan reaksinya'],
+  ['SEJARAH','Pelajaran tentang peristiwa masa lalu'],['OLAHRAGA','Kegiatan yang menyehatkan tubuh'],['BOLA','Benda bulat dalam sepak bola'],
+  ['RENANG','Olahraga di dalam kolam'],['CATUR','Permainan papan dengan raja dan menteri'],['JUARA','Pemenang utama'],
+  ['DOKTER','Orang yang mengobati pasien'],['POLISI','Penjaga keamanan dan ketertiban'],['NELAYAN','Orang yang menangkap ikan'],
+  ['PILOT','Pengemudi pesawat'],['KOKI','Juru masak profesional'],['SENIN','Hari pertama dalam seminggu'],
+  ['JANUARI','Bulan pertama dalam setahun'],['SEHAT','Kondisi tubuh yang bugar'],['SENYUM','Ekspresi bahagia di wajah'],
+  ['SAHABAT','Teman dekat'],['KELUARGA','Ayah, ibu, dan anak-anak'],['IBU','Orang tua perempuan'],['AYAH','Orang tua laki-laki'],
+  ['CINTA','Perasaan sayang yang dalam'],['MIMPI','Bunga tidur'],['EMAS','Logam mulia berwarna kuning'],['PERAK','Logam mulia berwarna putih'],
+  ['API','Yang menyala dan panas'],['AIR','Cairan bening kebutuhan hidup'],['TANAH','Permukaan bumi tempat berpijak'],
+  ['BUMI','Planet tempat kita tinggal'],['ANGKASA','Ruang luas di luar bumi'],['ULAR','Hewan melata tanpa kaki'],
+  ['KERIS','Senjata tradisional berlekuk-lekuk'],['SAWAH','Lahan tempat menanam padi'],['PADI','Tanaman penghasil beras'],
+  ['JAGUNG','Tanaman bertongkol dengan biji kuning'],['KELAPA','Pohon pantai yang buahnya berair manis'],['SAPI','Hewan penghasil susu'],
+  ['AYAM','Unggas yang berkokok di pagi hari'],['BEBEK','Unggas yang berenang dan berkwek'],['KAMERA','Alat pengambil foto'],
+  ['PAYUNG','Pelindung dari hujan'],['TOPI','Penutup kepala'],['SEPATU','Alas kaki tertutup'],['BAJU','Pakaian untuk badan'],
+  ['TAS','Wadah untuk membawa barang'],['UANG','Alat pembayaran'],['PASAR','Tempat jual beli tradisional'],['TOKO','Tempat berjualan barang']
+];
+
+/* ============ KONSTANTA & STATE ============ */
+const N = 25;
+const THEMES = [['lembayung','Lembayung'],['senja','Senja'],['samudra','Samudra'],['permen','Permen']];
+let themeIdx = 0, zoom = 30;
+let grid = [], entries = [], sel = null, dir = 0, revealed = false, solved = false;
+let cellEls = [];
+
+const $ = id => document.getElementById(id);
+const boardEl = $('board'), kb = $('kb');
+
+/* ============ GENERATOR TTS ============ */
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function canPlace(g, w, r, c, d, first){
+  const dr = d, dc = 1 - d, L = w.length;
+  const lr = r + dr*(L-1), lc = c + dc*(L-1);
+  if (r < 0 || c < 0 || lr >= N || lc >= N) return false;
+  const pr = r - dr, pc = c - dc, nr = lr + dr, nc = lc + dc;
+  if (pr >= 0 && pc >= 0 && g[pr][pc]) return false;
+  if (nr < N && nc < N && g[nr][nc]) return false;
+  let inter = 0;
+  for (let i = 0; i < L; i++){
+    const rr = r + dr*i, cc = c + dc*i, cell = g[rr][cc];
+    if (cell){
+      if (cell.ch !== w[i] || cell.dirs[d] !== null) return false;
+      inter++;
+    } else {
+      const ar = rr + dc, ac = cc + dr, br = rr - dc, bc = cc - dr;
+      if (ar < N && ac < N && g[ar][ac]) return false;
+      if (br >= 0 && bc >= 0 && g[br][bc]) return false;
+    }
+  }
+  return first ? true : inter > 0;
+}
+
+function attempt(){
+  const g = Array.from({length:N}, () => Array(N).fill(null));
+  const placed = [], filled = [];
+  const pool = WORDS.map(([w,c]) => ({w, c, k: w.length + Math.random()*4})).sort((a,b) => b.k - a.k);
+  const put = (item, r, c, d) => {
+    const id = placed.length;
+    placed.push({id, word:item.w, clue:item.c, r, c, d});
+    for (let i = 0; i < item.w.length; i++){
+      const rr = r + d*i, cc = c + (1-d)*i;
+      if (!g[rr][cc]){ g[rr][cc] = {ch:item.w[i], dirs:[null,null]}; filled.push([rr,cc]); }
+      g[rr][cc].dirs[d] = id;
+    }
+  };
+  const first = pool.shift();
+  put(first, 12, Math.max(0, Math.floor((N - first.w.length)/2)), 0);
+
+  for (let pass = 0; pass < 3; pass++){
+    for (let p = 0; p < pool.length; p++){
+      const item = pool[p]; if (!item || item.used) continue;
+      const cands = [];
+      for (let i = 0; i < item.w.length; i++){
+        for (const [rr,cc] of filled){
+          const cell = g[rr][cc];
+          if (cell.ch !== item.w[i]) continue;
+          if (cell.dirs[0] !== null && cell.dirs[1] !== null) continue;
+          const d = cell.dirs[0] !== null ? 1 : 0;
+          const r = rr - d*i, c = cc - (1-d)*i;
+          if (canPlace(g, item.w, r, c, d, false)) cands.push([r,c,d]);
+        }
+      }
+      if (cands.length){
+        const [r,c,d] = cands[Math.floor(Math.random()*cands.length)];
+        put(item, r, c, d); item.used = true;
+      }
+    }
+  }
+  return {g, placed};
+}
+
+function generate(){
+  let best = null; const t0 = performance.now();
+  while (performance.now() - t0 < 450){
+    const res = attempt();
+    if (!best || res.placed.length > best.placed.length) best = res;
+  }
+  return best;
+}
+
+/* ============ BANGUN PAPAN ============ */
+function newGame(){
+  const res = generate();
+  grid = res.g; entries = res.placed;
+  revealed = false; solved = false;
+
+  // Penomoran
+  const starts = new Map();
+  [...entries].sort((a,b) => a.r - b.r || a.c - b.c).forEach(e => {
+    const key = e.r*N + e.c;
+    if (!starts.has(key)) starts.set(key, starts.size + 1);
+    e.num = starts.get(key);
+    grid[e.r][e.c].num = e.num;
+  });
+  for (let r=0;r<N;r++) for (let c=0;c<N;c++) if (grid[r][c]) grid[r][c].input = '';
+
+  // Render
+  boardEl.innerHTML = '';
+  boardEl.style.gridTemplateColumns = `repeat(${N}, var(--cell))`;
+  cellEls = [];
+  for (let r=0;r<N;r++){
+    cellEls[r] = [];
+    for (let c=0;c<N;c++){
+      const el = document.createElement('div');
+      const cell = grid[r][c];
+      el.className = 'cell ' + (cell ? 'filled' : 'empty');
+      if (cell){
+        if (cell.num) el.innerHTML = `<span class="n">${cell.num}</span><span class="ch"></span>`;
+        else el.innerHTML = `<span class="ch"></span>`;
+        el.addEventListener('click', () => clickCell(r,c));
+      }
+      boardEl.appendChild(el);
+      cellEls[r][c] = el;
+    }
+  }
+
+  // Daftar petunjuk
+  fillList($('listA'), 0); fillList($('listD'), 1);
+
+  // Pilih kata pertama
+  const first = entries.filter(e => e.d === 0).sort((a,b)=>a.num-b.num)[0] || entries[0];
+  sel = {r:first.r, c:first.c}; dir = first.d;
+  refresh();
+  updateProgress();
+}
+
+function fillList(ul, d){
+  ul.innerHTML = '';
+  entries.filter(e => e.d === d).sort((a,b) => a.num - b.num).forEach(e => {
+    const li = document.createElement('li');
+    li.dataset.id = e.id;
+    li.innerHTML = `<b>${e.num}.</b><span>${e.clue} (${e.word.length})</span>`;
+    li.addEventListener('click', () => { sel = {r:e.r, c:e.c}; dir = e.d; refresh(); focusKb(); });
+    ul.appendChild(li);
+  });
+}
+
+/* ============ SELEKSI & TAMPILAN ============ */
+function activeEntry(){
+  const cell = grid[sel.r][sel.c];
+  const id = cell.dirs[dir];
+  return id === null ? null : entries[id];
+}
+function wordCells(e){
+  const out = [];
+  for (let i=0;i<e.word.length;i++) out.push([e.r + e.d*i, e.c + (1-e.d)*i]);
+  return out;
+}
+
+function clickCell(r,c){
+  const cell = grid[r][c];
+  if (sel && sel.r === r && sel.c === c){
+    const other = 1 - dir;
+    if (cell.dirs[other] !== null) dir = other;
+  } else {
+    sel = {r,c};
+    if (cell.dirs[dir] === null) dir = 1 - dir;
+  }
+  refresh(); focusKb();
+}
+
+function refresh(){
+  for (let r=0;r<N;r++) for (let c=0;c<N;c++){
+    const el = cellEls[r][c];
+    el.classList.remove('inword','active');
+    const cell = grid[r][c];
+    if (cell) el.querySelector('.ch').textContent = cell.input;
+  }
+  const e = activeEntry();
+  if (e){
+    wordCells(e).forEach(([r,c]) => cellEls[r][c].classList.add('inword'));
+    $('clueBadge').textContent = `${e.num} ${e.d === 0 ? 'Mendatar' : 'Menurun'}`;
+    $('clueText').textContent = `${e.clue} (${e.word.length} huruf)`;
+  }
+  cellEls[sel.r][sel.c].classList.add('active');
+
+  document.querySelectorAll('.list li').forEach(li => {
+    const en = entries[+li.dataset.id];
+    li.classList.toggle('current', !!e && en.id === e.id);
+    li.classList.toggle('done', wordCells(en).every(([r,c]) => grid[r][c].input === grid[r][c].ch));
+  });
+  const cur = document.querySelector('.list li.current');
+  if (cur){
+    const box = cur.parentElement;
+    box.scrollTo({top: cur.offsetTop - box.clientHeight/2 + cur.clientHeight/2, behavior:'smooth'});
+  }
+  const el = cellEls[sel.r][sel.c], wrap = document.querySelector('.board-wrap');
+  const a = el.getBoundingClientRect(), b = wrap.getBoundingClientRect();
+  if (a.top < b.top+10 || a.bottom > b.bottom-10 || a.left < b.left+10 || a.right > b.right-10){
+    el.scrollIntoView({block:'center', inline:'center', behavior:'smooth'});
+  }
+}
+
+function updateProgress(){
+  let total = 0, good = 0;
+  for (let r=0;r<N;r++) for (let c=0;c<N;c++){
+    const cell = grid[r][c]; if (!cell) continue;
+    total++; if (cell.input === cell.ch) good++;
+  }
+  const p = total ? Math.round(good/total*100) : 0;
+  $('barFill').style.width = p + '%'; $('pct').textContent = p + '%';
+  if (p === 100 && !revealed && !solved){ solved = true; toast('🎉 Selamat! Semua jawaban benar!'); }
+}
+
+/* ============ INPUT ============ */
+function stepInWord(delta){
+  const e = activeEntry(); if (!e) return;
+  const cells = wordCells(e);
+  const idx = cells.findIndex(([r,c]) => r === sel.r && c === sel.c);
+  const n = idx + delta;
+  if (n >= 0 && n < cells.length) sel = {r:cells[n][0], c:cells[n][1]};
+}
+function clearMarks(r,c){ cellEls[r][c].classList.remove('ok','bad'); }
+
+function typeLetter(ch){
+  const cell = grid[sel.r][sel.c];
+  cell.input = ch; clearMarks(sel.r, sel.c);
+  stepInWord(1); refresh(); updateProgress();
+}
+function backspace(){
+  const cell = grid[sel.r][sel.c];
+  if (cell.input){ cell.input = ''; clearMarks(sel.r, sel.c); }
+  else {
+    stepInWord(-1);
+    const c2 = grid[sel.r][sel.c]; c2.input = ''; clearMarks(sel.r, sel.c);
+  }
+  refresh(); updateProgress();
+}
+function moveArrow(dr, dc){
+  let r = sel.r + dr, c = sel.c + dc;
+  while (r>=0 && c>=0 && r<N && c<N && !grid[r][c]){ r += dr; c += dc; }
+  if (r<0 || c<0 || r>=N || c>=N) return;
+  const want = dr !== 0 ? 1 : 0;
+  sel = {r,c};
+  if (grid[r][c].dirs[want] !== null) dir = want; else if (grid[r][c].dirs[dir] === null) dir = 1 - dir;
+  refresh();
+}
+function nextWord(step){
+  const order = [...entries.filter(e=>e.d===0).sort((a,b)=>a.num-b.num), ...entries.filter(e=>e.d===1).sort((a,b)=>a.num-b.num)];
+  const cur = activeEntry(); let i = cur ? order.indexOf(cur) : 0;
+  i = (i + step + order.length) % order.length;
+  const e = order[i]; sel = {r:e.r, c:e.c}; dir = e.d; refresh();
+}
+
+document.addEventListener('keydown', ev => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || !sel) return;
+  const k = ev.key;
+  if (/^[a-zA-Z]$/.test(k)){ ev.preventDefault(); typeLetter(k.toUpperCase()); }
+  else if (k === 'Backspace'){ ev.preventDefault(); backspace(); }
+  else if (k === 'Delete'){ ev.preventDefault(); grid[sel.r][sel.c].input=''; clearMarks(sel.r,sel.c); refresh(); updateProgress(); }
+  else if (k === 'ArrowRight'){ ev.preventDefault(); moveArrow(0,1); }
+  else if (k === 'ArrowLeft'){ ev.preventDefault(); moveArrow(0,-1); }
+  else if (k === 'ArrowDown'){ ev.preventDefault(); moveArrow(1,0); }
+  else if (k === 'ArrowUp'){ ev.preventDefault(); moveArrow(-1,0); }
+  else if (k === 'Tab'){ ev.preventDefault(); nextWord(ev.shiftKey ? -1 : 1); }
+  else if (k === ' ' && ev.target.tagName !== 'BUTTON'){ ev.preventDefault(); clickCell(sel.r, sel.c); }
+});
+// Keyboard virtual di ponsel
+kb.addEventListener('input', () => {
+  const v = kb.value; kb.value = '';
+  for (const ch of v.toUpperCase()) if (/[A-Z]/.test(ch)) typeLetter(ch);
+});
+function focusKb(){ try { kb.focus({preventScroll:true}); } catch(e){} }
+
+/* ============ TOMBOL ============ */
+$('btnNew').onclick = () => { $('clueText').textContent = 'Membuat teka-teki baru…'; setTimeout(newGame, 30); };
+
+$('btnCheck').onclick = () => {
+  let wrong = 0;
+  for (let r=0;r<N;r++) for (let c=0;c<N;c++){
+    const cell = grid[r][c]; if (!cell || !cell.input) continue;
+    const el = cellEls[r][c]; el.classList.remove('ok','bad');
+    if (cell.input === cell.ch) el.classList.add('ok'); else { el.classList.add('bad'); wrong++; }
+  }
+  toast(wrong ? `Ada ${wrong} huruf yang salah` : 'Semua huruf yang terisi sudah benar 👍');
+};
+
+$('btnHint').onclick = () => {
+  const cell = grid[sel.r][sel.c];
+  cell.input = cell.ch; clearMarks(sel.r, sel.c);
+  cellEls[sel.r][sel.c].classList.add('hint');
+  stepInWord(1); refresh(); updateProgress();
+};
+
+$('btnReveal').onclick = () => {
+  if (!confirm('Tampilkan semua jawaban? Permainan ini tidak dihitung menang.')) return;
+  revealed = true;
+  for (let r=0;r<N;r++) for (let c=0;c<N;c++){ const cell = grid[r][c]; if (cell){ cell.input = cell.ch; clearMarks(r,c); } }
+  refresh(); updateProgress();
+};
+
+function applyZoom(){ document.documentElement.style.setProperty('--cell', zoom + 'px'); }
+$('btnPlus').onclick = () => { zoom = Math.min(48, zoom + 4); applyZoom(); };
+$('btnMinus').onclick = () => { zoom = Math.max(18, zoom - 4); applyZoom(); };
+
+function applyTheme(){
+  const [key, label] = THEMES[themeIdx];
+  document.documentElement.dataset.theme = key;
+  $('btnTheme').textContent = 'Tema: ' + label;
+  try { localStorage.setItem('tts-theme', String(themeIdx)); } catch(e){}
+}
+$('btnTheme').onclick = () => { themeIdx = (themeIdx + 1) % THEMES.length; applyTheme(); };
+
+let toastTimer;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ============ MULAI ============ */
+try { const s = parseInt(localStorage.getItem('tts-theme')); if (s >= 0 && s < THEMES.length) themeIdx = s; } catch(e){}
+applyTheme(); applyZoom(); newGame();
+</script>
+</body>
+</html>
