@@ -12,3 +12,24 @@ create table if not exists public.aset (
 -- API Vercel memakai SUPABASE_SERVICE_ROLE_KEY di server.
 -- Jangan pernah menaruh service role key di HTML atau mengirimkannya ke browser.
 alter table public.aset enable row level security;
+
+-- File media yang ditampilkan aplikasi dapat dibaca melalui URL publik.
+-- Upload dan penghapusan dilakukan oleh Vercel Functions dengan secret key.
+insert into storage.buckets (
+  id,
+  name,
+  public,
+  file_size_limit,
+  allowed_mime_types
+)
+values (
+  'asset-files',
+  'asset-files',
+  true,
+  10485760,
+  array['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'audio/mpeg', 'audio/wav', 'audio/ogg']
+)
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
